@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Crystal Tool — Cubic & Hexagonal</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:#0a0c12;color:#e0e0e0;font-family:'IBM Plex Sans',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;gap:8px;}
+  h1{font-size:1.2rem;font-weight:700;color:#f0f0f0;text-align:center;}
+
+  /* System tabs */
+  .sys-tabs{display:flex;gap:6px;justify-content:center;}
+  .sys-tab{padding:7px 18px;border-radius:20px;border:2px solid #2a2d3a;background:#131520;color:#666;font-weight:700;font-size:0.8rem;cursor:pointer;transition:all 0.2s;}
+  .sys-tab:hover{border-color:#4a4d6a;color:#aaa;}
+  .sys-tab.act-cub{border-color:#e599f7;background:rgba(229,153,247,0.08);color:#e599f7;}
+  .sys-tab.act-hex{border-color:#ffd43b;background:rgba(255,212,59,0.08);color:#ffd43b;}
+
+  /* Mode tabs */
+  .mode-tabs{display:flex;gap:6px;justify-content:center;}
+  .mode-tab{padding:6px 16px;border-radius:18px;border:2px solid #2a2d3a;background:#131520;color:#666;font-weight:700;font-size:0.78rem;cursor:pointer;transition:all 0.2s;}
+  .mode-tab:hover{border-color:#4a4d6a;color:#aaa;}
+  .mode-tab.act-dir{border-color:#ff6b6b;background:rgba(255,107,107,0.08);color:#ff8a8a;}
+  .mode-tab.act-pln{border-color:#74c0fc;background:rgba(116,192,252,0.08);color:#88ccff;}
+
+  /* Examples */
+  .ex-row{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:880px;}
+  .ex-btn{padding:4px 9px;border-radius:12px;border:1.5px solid #252838;background:#131520;color:#777;font-family:'IBM Plex Mono',monospace;font-size:0.68rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap;}
+  .ex-btn:hover{border-color:#667eea;color:#ddd;background:#1a1d2a;}
+  .ex-btn.active{border-color:#ffd43b;background:rgba(255,212,59,0.1);color:#ffe066;}
+  .neg-badge{display:inline-block;padding:1px 4px;border-radius:3px;font-size:0.5rem;margin-left:2px;vertical-align:middle;}
+  .neg-badge.n0{background:rgba(105,219,124,0.15);color:#69db7c;}
+  .neg-badge.n1{background:rgba(255,169,77,0.15);color:#ffa94d;}
+  .neg-badge.n2{background:rgba(255,107,107,0.15);color:#ff6b6b;}
+  .neg-badge.n3{background:rgba(181,138,255,0.15);color:#b58aff;}
+  .neg-badge.nz{background:rgba(116,192,252,0.15);color:#74c0fc;}
+  .neg-badge.hw{background:rgba(255,212,59,0.15);color:#ffd43b;}
+
+  /* Custom input */
+  .custom-row{display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap;}
+  .ci{width:32px;padding:4px;border-radius:5px;border:1.5px solid #2a2d3a;background:#0e1018;color:#e0e0e0;font-family:'IBM Plex Mono',monospace;font-size:0.8rem;text-align:center;font-weight:600;}
+  .ci:focus{border-color:#667eea;outline:none;}
+  .ci.err{border-color:#ff6b6b;background:rgba(255,107,107,0.08);}
+  .go-btn{padding:4px 12px;border-radius:5px;border:1.5px solid #667eea;background:rgba(102,126,234,0.15);color:#88aaff;font-weight:700;font-size:0.75rem;cursor:pointer;}
+  .go-btn:hover{background:rgba(102,126,234,0.3);}
+  .cl{font-size:0.65rem;color:#555;}
+  .auto-i{font-size:0.62rem;color:#888;margin-left:3px;}
+  .rule-badge{padding:2px 7px;border-radius:8px;font-size:0.62rem;font-weight:600;margin-left:4px;}
+  .rule-badge.ok{background:rgba(105,219,124,0.15);color:#69db7c;border:1px solid rgba(105,219,124,0.25);}
+  .rule-badge.fail{background:rgba(255,107,107,0.15);color:#ff6b6b;border:1px solid rgba(255,107,107,0.25);}
+  .hex-pln-extra{display:none;}
+  .hex-pln-extra.show{display:inline-flex;align-items:center;gap:4px;}
+  .ci-label{font-size:0.6rem;color:#555;font-family:'IBM Plex Mono',monospace;font-weight:600;}
+
+  /* Layout */
+  .layout{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:flex-start;}
+  .canvas-box{background:#131520;border-radius:12px;border:1px solid #1e2030;padding:8px;}
+  canvas{display:block;cursor:grab;}
+  canvas:active{cursor:grabbing;}
+  .hint{text-align:center;font-size:0.55rem;color:#383a4a;margin-top:3px;}
+
+  /* Panel */
+  .panel{background:#131520;border-radius:12px;border:1px solid #1e2030;padding:14px;width:350px;max-height:530px;overflow-y:auto;}
+  .panel::-webkit-scrollbar{width:4px;}
+  .panel::-webkit-scrollbar-thumb{background:#2a2d3a;border-radius:2px;}
+  .sec-title{font-size:0.82rem;font-weight:700;color:#f0f0f0;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #1e2030;}
+
+  .info-card{padding:8px 10px;border-radius:7px;margin-bottom:6px;font-size:0.72rem;line-height:1.45;}
+  .info-card.origin-c{background:rgba(255,212,59,0.06);border:1px solid rgba(255,212,59,0.15);color:#e8d48b;}
+  .info-card.endpoint-c{background:rgba(105,219,124,0.06);border:1px solid rgba(105,219,124,0.15);color:#a3d9a5;}
+  .info-card.formula-c{background:rgba(116,192,252,0.06);border:1px solid rgba(116,192,252,0.15);color:#a3d4f7;}
+  .info-card.rule-c{background:rgba(255,107,107,0.06);border:1px solid rgba(255,107,107,0.15);color:#f5a3a3;}
+  .info-card.warn-c{background:rgba(255,107,107,0.1);border:1px solid rgba(255,107,107,0.3);color:#ff8a8a;}
+  .info-label{font-family:'IBM Plex Mono',monospace;font-size:0.55rem;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:2px;opacity:0.7;}
+  .info-val{font-family:'IBM Plex Mono',monospace;font-size:0.82rem;font-weight:600;}
+
+  .si{display:flex;gap:7px;align-items:flex-start;margin-bottom:5px;padding:6px 8px;border-radius:6px;background:#0e1018;border:1px solid transparent;transition:all 0.25s;opacity:0.3;cursor:pointer;}
+  .si.done{opacity:0.55;} .si.current{opacity:1;border-color:rgba(102,126,234,0.3);background:rgba(102,126,234,0.04);}
+  .sd{width:17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:0.52rem;font-weight:700;flex-shrink:0;margin-top:1px;}
+  .sd.p{background:#1a1d28;color:#444;border:1.5px solid #2a2d3a;}
+  .sd.a{background:rgba(102,126,234,0.2);color:#88aaff;border:1.5px solid #667eea;}
+  .sd.c{background:rgba(105,219,124,0.15);color:#69db7c;border:1.5px solid rgba(105,219,124,0.3);}
+  .st{font-size:0.72rem;line-height:1.4;color:#bbb;} .st strong{color:#e0e0e0;}
+  .red{color:#ff6b6b;} .grn{color:#69db7c;} .blu{color:#74c0fc;} .ylw{color:#ffd43b;} .org{color:#ffa94d;} .purp{color:#b58aff;}
+
+  .nav-row{display:flex;gap:5px;margin-top:8px;position:sticky;bottom:0;background:#131520;padding-top:4px;}
+  .nb{flex:1;padding:8px;border-radius:6px;border:1px solid #252838;background:#171a26;color:#999;font-weight:600;font-size:0.8rem;cursor:pointer;text-align:center;}
+  .nb:hover:not(:disabled){background:#1e2238;border-color:#667eea;color:#fff;}
+  .nb:disabled{opacity:0.2;cursor:not-allowed;}
+</style>
+</head>
+<body>
+<h1>Ultimate Crystal Directions & Planes</h1>
+
+<div class="sys-tabs">
+  <button class="sys-tab act-cub" id="sCub" onclick="setSys('cub')">◻ Cubic</button>
+  <button class="sys-tab" id="sHex" onclick="setSys('hex')">⬡ Hexagonal</button>
+</div>
+<div class="mode-tabs">
+  <button class="mode-tab act-dir" id="mDir" onclick="setMode('dir')">Directions</button>
+  <button class="mode-tab" id="mPln" onclick="setMode('pln')">Planes</button>
+</div>
+
+<div class="ex-row" id="exRow"></div>
+
+<div class="custom-row">
+  <span class="cl">Custom:</span>
+  <span class="ci-label" id="lH">h</span>
+  <input class="ci" id="cH" value="3" maxlength="3">
+  <span class="ci-label" id="lK">k</span>
+  <input class="ci" id="cK" value="2" maxlength="3">
+  <span class="hex-pln-extra" id="hexI"><span class="ci-label">i</span><input class="ci" id="cI" value="" maxlength="3" placeholder="auto" style="width:38px;color:#888;"></span>
+  <span class="ci-label" id="lL">l</span>
+  <input class="ci" id="cL" value="1" maxlength="3">
+  <button class="go-btn" onclick="goCustom()">Go</button>
+  <span class="auto-i hex-pln-extra" id="hexAuto">i=-(h+k)=-5</span>
+  <span class="rule-badge ok hex-pln-extra" id="hexRule">h+k+i=0 ✓</span>
+</div>
+
+<div class="layout">
+  <div class="canvas-box">
+    <canvas id="cv" width="470" height="470"></canvas>
+    <p class="hint">Drag to rotate • Scroll to zoom</p>
+  </div>
+  <div class="panel" id="panel"></div>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),cc=cv.getContext('2d');
+const W=470,H=470,MX=W/2,MY=H/2;
+let SC=140,aX=-0.42,aY=0.62,drag=false,lmx,lmy;
+let sys='cub',mode='dir';
+let curH=3,curK=2,curI=0,curL=1,curStep=0;
+
+// ========== NUMBER FORMAT ==========
+function nf(v){
+  if(v===Infinity)return'∞';if(v===-Infinity)return'-∞';
+  if(v===0)return'0';if(v===1)return'1';if(v===-1)return'-1';
+  if(v===0.5)return'½';if(v===-0.5)return'-½';
+  if(Math.abs(v-1/3)<0.01)return'⅓';if(Math.abs(v+1/3)<0.01)return'-⅓';
+  if(Math.abs(v-2/3)<0.01)return'⅔';if(Math.abs(v+2/3)<0.01)return'-⅔';
+  if(Math.abs(v-0.25)<0.01)return'¼';if(Math.abs(v+0.25)<0.01)return'-¼';
+  if(Math.abs(v-0.75)<0.01)return'¾';if(Math.abs(v+0.75)<0.01)return'-¾';
+  if(Math.abs(v-0.2)<0.01)return'⅕';if(Math.abs(v-0.4)<0.01)return'⅖';
+  if(Math.abs(v-0.6)<0.01)return'⅗';if(Math.abs(v-0.8)<0.01)return'⅘';
+  return v.toFixed(2);
+}
+
+// ========== 3D ENGINE ==========
+function rX(p,a){const c=Math.cos(a),s=Math.sin(a);return{x:p.x,y:p.y*c-p.z*s,z:p.y*s+p.z*c};}
+function rY(p,a){const c=Math.cos(a),s=Math.sin(a);return{x:p.x*c+p.z*s,y:p.y,z:-p.x*s+p.z*c};}
+function prj(x,y,z){const r1=rY({x,y:z,z:y},aY);const r2=rX(r1,aX);const f=630/(630+r2.z*SC);return{x:MX+r2.x*SC*f,y:MY-r2.y*SC*f,z:r2.z,s:f};}
+function ln(x1,y1,z1,x2,y2,z2,col,w,dsh){const p1=prj(x1,y1,z1),p2=prj(x2,y2,z2);cc.strokeStyle=col;cc.lineWidth=w||1.5;cc.setLineDash(dsh||[]);cc.beginPath();cc.moveTo(p1.x,p1.y);cc.lineTo(p2.x,p2.y);cc.stroke();cc.setLineDash([]);}
+function dt(x,y,z,r,col){const p=prj(x,y,z);const rr=Math.max(r*p.s,2);const g=cc.createRadialGradient(p.x-rr*.25,p.y-rr*.25,rr*.05,p.x,p.y,rr);g.addColorStop(0,col);g.addColorStop(.7,col);g.addColorStop(1,'rgba(0,0,0,.6)');cc.fillStyle=g;cc.beginPath();cc.arc(p.x,p.y,rr,0,Math.PI*2);cc.fill();}
+function tx(x,y,z,t,col,ox,oy,fs){const p=prj(x,y,z);cc.fillStyle=col;cc.font=`600 ${fs||10}px 'IBM Plex Mono'`;cc.textAlign='center';cc.textBaseline='middle';cc.fillText(t,p.x+(ox||0),p.y+(oy||0));}
+function ar(x1,y1,z1,x2,y2,z2,col,w,sz){ln(x1,y1,z1,x2,y2,z2,col,w);const p1=prj(x1,y1,z1),p2=prj(x2,y2,z2);const ag=Math.atan2(p2.y-p1.y,p2.x-p1.x);const s=sz||10;cc.fillStyle=col;cc.beginPath();cc.moveTo(p2.x,p2.y);cc.lineTo(p2.x-s*Math.cos(ag-.3),p2.y-s*Math.sin(ag-.3));cc.lineTo(p2.x-s*Math.cos(ag+.3),p2.y-s*Math.sin(ag+.3));cc.closePath();cc.fill();}
+
+// ========== CUBIC GEOMETRY ==========
+const cubC=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+const cubE=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+function cubPrj(a,b,c){return prj((a-.5)*2,(b-.5)*2,(c-.5)*2);}
+function cln(a1,b1,c1,a2,b2,c2,col,w,d){ln((a1-.5)*2,(b1-.5)*2,(c1-.5)*2,(a2-.5)*2,(b2-.5)*2,(c2-.5)*2,col,w,d);}
+function cdt(a,b,c,r,col){dt((a-.5)*2,(b-.5)*2,(c-.5)*2,r,col);}
+function ctx(a,b,c,t,col,ox,oy,fs){tx((a-.5)*2,(b-.5)*2,(c-.5)*2,t,col,ox,oy,fs);}
+function car(a1,b1,c1,a2,b2,c2,col,w,sz){ar((a1-.5)*2,(b1-.5)*2,(c1-.5)*2,(a2-.5)*2,(b2-.5)*2,(c2-.5)*2,col,w,sz);}
+
+function drawCubic(){
+  // Exam template style:
+  // Navy solid = all visible edges
+  // Dark red dashed = hidden edges (back-bottom-left, cannot be seen from standard view)
+  // In standard isometric view, 3 edges are hidden: those meeting at back-bottom-left
+
+  const navy='rgba(40,55,110,.75)';
+  const drkRed='rgba(140,50,50,.55)';
+  const navyW=2.2;
+  const redW=1.7;
+  const redDsh=[9,6];
+
+  cubE.forEach(([i,j])=>{
+    const a=cubC[i],b=cubC[j];
+    // Hidden edges are the 3 meeting at corner (0,1,0) — the back-bottom-left
+    // These are: (0,0,0)-(0,1,0), (0,1,0)-(1,1,0), (0,1,0)-(0,1,1)
+    const isHidden=(
+      (Math.min(i,j)===0 && Math.max(i,j)===3) || // (0,0,0)-(0,1,0) bottom going back
+      (Math.min(i,j)===2 && Math.max(i,j)===3) || // (1,1,0)-(0,1,0) back bottom edge
+      (Math.min(i,j)===3 && Math.max(i,j)===7)    // (0,1,0)-(0,1,1) back left vertical
+    );
+
+    if(isHidden){
+      cln(a[0],a[1],a[2], b[0],b[1],b[2], drkRed, redW, redDsh);
+    } else {
+      cln(a[0],a[1],a[2], b[0],b[1],b[2], navy, navyW);
+    }
+  });
+
+  // Corner dots
+  cubC.forEach(c=>{cdt(c[0],c[1],c[2], 3, 'rgba(40,55,110,.45)');});
+
+  // Half-mark ticks
+  cdt(.5,0,0, 2, 'rgba(140,50,50,.2)');
+  cdt(0,0,.5, 2, 'rgba(140,50,50,.2)');
+
+  // Axes — dark red matching exam
+  const axCol='#8b1a1a';
+  const L=.28;
+  // a-axis: solid arrow (horizontal right)
+  car(0,0,0, L,0,0, axCol, 2.5, 9);
+  ctx(L*1.5,0,0, 'a', axCol, 0,0, 14);
+  // c-axis: solid arrow (vertical up)
+  car(0,0,0, 0,0,L, axCol, 2.5, 9);
+  ctx(0,0,L*1.5, 'c', axCol, 0,0, 14);
+  // b-axis: DASHED arrow (goes into page diagonally)
+  cln(0,0,0, 0,L,0, axCol, 2.2, [6,4]);
+  const pb1=cubPrj(0,L,0),pb0=cubPrj(0,0,0);
+  const bag=Math.atan2(pb1.y-pb0.y,pb1.x-pb0.x);
+  cc.fillStyle=axCol;cc.beginPath();cc.moveTo(pb1.x,pb1.y);
+  cc.lineTo(pb1.x-9*Math.cos(bag-.3),pb1.y-9*Math.sin(bag-.3));
+  cc.lineTo(pb1.x-9*Math.cos(bag+.3),pb1.y-9*Math.sin(bag+.3));
+  cc.closePath();cc.fill();
+  ctx(0,L*1.5,0, 'b', axCol, 0,0, 14);
+
+  // Corner coordinate labels
+  cc.globalAlpha=.14;cubC.forEach(c=>{ctx(c[0],c[1],c[2],`(${c[0]},${c[1]},${c[2]})`,'#8899bb',0,c[2]>.5?-11:13,7);});cc.globalAlpha=1;
+}
+
+// ========== HEX GEOMETRY ==========
+const HH=1.3;
+// Exam-style axis layout: a1=down-left(210°), a2=right(330°), a3=up-in-plane(90°)
+// Scaled by cos(30°) so that 1 unit = hex edge midpoint (lattice parameter a)
+// This ensures intercept=1 lands exactly ON the hex edge
+const aScale=Math.cos(Math.PI/6); // cos(30°) = √3/2 ≈ 0.866
+const a1x=Math.cos(240*Math.PI/180)*aScale, a1y=Math.sin(240*Math.PI/180)*aScale;
+const a2x=Math.cos(0)*aScale, a2y=Math.sin(0)*aScale;
+const a3x=-(a1x+a2x), a3y=-(a1y+a2y);
+function h2c(h1,h2,cv){return{x:h1*a1x+h2*a2x,y:h1*a1y+h2*a2y,z:cv*HH};}
+const hexV=[];for(let i=0;i<6;i++){const a=i*Math.PI/3+Math.PI/6;hexV.push({x:Math.cos(a),y:Math.sin(a)});}
+
+function drawHex(){
+  // Exam-style hex prism: solid front edges, dashed hidden back edges
+  const edgeFront='rgba(160,175,200,.55)';
+  const edgeBack='rgba(120,135,160,.3)';
+  const wF=1.6, wB=1.2;
+  const dashB=[7,5];
+  for(let i=0;i<6;i++){
+    const j=(i+1)%6;
+    const v0=hexV[i], v1=hexV[j];
+    // Determine front/back by depth (z in projection)
+    const pb0=prj(v0.x,v0.y,0), pb1=prj(v1.x,v1.y,0);
+    const pt0=prj(v0.x,v0.y,HH), pt1=prj(v1.x,v1.y,HH);
+    const backBot=(pb0.z+pb1.z)/2>0;
+    const backTop=(pt0.z+pt1.z)/2>0;
+    const backVert=pb0.z>0.05;
+    // Bottom hex edges
+    ln(v0.x,v0.y,0, v1.x,v1.y,0, backBot?edgeBack:edgeFront, backBot?wB:wF, backBot?dashB:[]);
+    // Top hex edges
+    ln(v0.x,v0.y,HH, v1.x,v1.y,HH, backTop?edgeBack:edgeFront, backTop?wB:wF, backTop?dashB:[]);
+    // Vertical edges
+    ln(v0.x,v0.y,0, v0.x,v0.y,HH, backVert?edgeBack:edgeFront, backVert?wB:wF, backVert?dashB:[]);
+  }
+  // ── Internal reference lines: edge-to-edge through center ──
+  const gridCol='rgba(140,155,180,.35)';
+  const gridDash=[5,5];
+  // Compute grid midpoints for axis alignment
+  const gridMids=[];
+  for(let g=0;g<3;g++){
+    const e1=g, e2=(g+1)%6, e3=(g+3)%6, e4=(g+4)%6;
+    const m1x=(hexV[e1].x+hexV[e2].x)/2, m1y=(hexV[e1].y+hexV[e2].y)/2;
+    const m2x=(hexV[e3].x+hexV[e4].x)/2, m2y=(hexV[e3].y+hexV[e4].y)/2;
+    gridMids.push({m1x,m1y,m2x,m2y});
+    ln(m1x,m1y,0, m2x,m2y,0, gridCol, 0.8, gridDash);
+    ln(m1x,m1y,HH, m2x,m2y,HH, gridCol, 0.8, gridDash);
+    ln(m1x,m1y,0, m1x,m1y,HH, gridCol, 0.6, gridDash);
+    ln(m2x,m2y,0, m2x,m2y,HH, gridCol, 0.6, gridDash);
+  }
+  ln(0,0,0, 0,0,HH, gridCol, 0.8, gridDash);
+  // Axes: use grid midpoint coordinates so they sit EXACTLY on grid lines
+  // Grid 0: m2 = a1 direction (240°), m1 = -a1 (60°)
+  // Grid 1: m1 = a3 direction (120°), m2 = -a3 (300°)  
+  // Grid 2: m2 = a2 direction (0°),   m1 = -a2 (180°)
+  ar(0,0,0, gridMids[0].m2x, gridMids[0].m2y, 0, '#ff6b6b',2,8);
+  tx(gridMids[0].m2x*1.2, gridMids[0].m2y*1.2, 0, 'a₁','#ff6b6b',0,0,12);
+  ar(0,0,0, gridMids[2].m2x, gridMids[2].m2y, 0, '#69db7c',2,8);
+  tx(gridMids[2].m2x*1.2, gridMids[2].m2y*1.2, 0, 'a₂','#69db7c',0,0,12);
+  ar(0,0,0, gridMids[1].m1x, gridMids[1].m1y, 0, '#ffa94d',1.5,7);
+  tx(gridMids[1].m1x*1.2, gridMids[1].m1y*1.2, 0, 'a₃','#ffa94d',0,0,11);
+  // c: solid arrow up to top of prism
+  ar(0,0,0,0,0,HH,'#74c0fc',2,8);tx(0,0,HH*1.12,'c','#74c0fc',0,0,12);
+  // origin dot
+  dt(0,0,0,3,'rgba(255,255,255,.3)');
+}
+
+// ========== CUBIC DIRECTION ==========
+function calcCubDir(h,k,l){const mx=Math.max(Math.abs(h),Math.abs(k),Math.abs(l));if(mx===0)return null;const sa=h/mx,sb=k/mx,sc=l/mx;const oa=h<0?1:0,ob=k<0?1:0,oc=l<0?1:0;return{sa,sb,sc,oa,ob,oc,ea:oa+sa,eb:ob+sb,ec:oc+sc,mx};}
+
+function cubDirSteps(h,k,l){
+  const d=calcCubDir(h,k,l);if(!d)return[];const s=[];
+  const nc=(h<0?1:0)+(k<0?1:0)+(l<0?1:0);
+  s.push({t:`Direction <strong>[${h},${k},${l}]</strong> — <strong>${nc} negative</strong>`,p:'cube'});
+  s.push({t:`Divide by largest (${d.mx}):<br>a=${nf(d.sa)}, b=${nf(d.sb)}, c=${nf(d.sc)}`,p:'cube'});
+  if(nc>0){const p=[];if(h<0)p.push('a neg → shift a to 1');if(k<0)p.push('b neg → shift b to 1');if(l<0)p.push('c neg → shift c to 1');s.push({t:`<strong>Shift origin:</strong><br>${p.join('<br>')}<br>Origin: <strong>(${d.oa},${d.ob},${d.oc})</strong>`,p:'origin'});}
+  else s.push({t:`All positive → origin <strong>(0,0,0)</strong>`,p:'origin'});
+  s.push({t:`Endpoint: move ${nf(d.sa)} along a, ${nf(d.sb)} along b, ${nf(d.sc)} along c<br><strong>(${nf(d.ea)},${nf(d.eb)},${nf(d.ec)})</strong>`,p:'endpoint'});
+  s.push({t:`Follow dashed path:<br><span class="red">→ ${nf(d.sa)} along a</span><br><span class="grn">→ ${nf(d.sb)} along b</span><br><span class="blu">→ ${nf(d.sc)} along c</span>`,p:'path'});
+  s.push({t:`<strong>Draw the arrow!</strong><br><span class="ylw">(${d.oa},${d.ob},${d.oc})</span> → <span class="ylw">(${nf(d.ea)},${nf(d.eb)},${nf(d.ec)})</span>`,p:'final'});
+  return s;
+}
+
+function drawCubDir(h,k,l,phase){
+  const d=calcCubDir(h,k,l);if(!d||phase==='cube')return;
+  // Origin dot and label
+  cdt(d.oa,d.ob,d.oc,7,'#ffd43b');ctx(d.oa,d.ob,d.oc,'Origin','#ffd43b',d.oa>.5?18:-22,d.oc>.5?-14:14,10);
+  if(phase==='origin')return;
+  // Endpoint
+  cdt(d.ea,d.eb,d.ec,6,'#69db7c');ctx(d.ea,d.eb,d.ec,`(${nf(d.ea)},${nf(d.eb)},${nf(d.ec)})`,'#81c784',0,d.ec>.7?-14:16,9);
+  if(phase==='endpoint')return;
+
+  // Step path with guide boundary lines along cube edges
+  const p1a=d.oa+d.sa, p1b=d.ob, p1c=d.oc;
+  const p2a=p1a, p2b=d.ob+d.sb, p2c=d.oc;
+
+  // Guide boundary: thin lines from step corners to cube edges (like lecture diagrams)
+  // Vertical/horizontal guide lines from intermediate points to nearest edges
+  const guideCol='rgba(200,210,230,.15)';const guideW=0.8;const guideDsh=[2,3];
+  // From end of a-step: drop guides to show where you are on cube
+  if(d.sa!==0){
+    cln(p1a,p1b,p1c, p1a,0,p1c, guideCol,guideW,guideDsh); // guide down to base
+    cln(p1a,p1b,p1c, p1a,p1b,0, guideCol,guideW,guideDsh); // guide to floor
+  }
+  // From end of b-step: drop guides
+  if(d.sb!==0){
+    cln(p2a,p2b,p2c, p2a,p2b,0, guideCol,guideW,guideDsh);
+    cln(p2a,p2b,p2c, 0,p2b,p2c, guideCol,guideW,guideDsh);
+  }
+  // From endpoint: drop guides to all faces
+  cln(d.ea,d.eb,d.ec, d.ea,d.eb,0, guideCol,guideW,guideDsh);
+  cln(d.ea,d.eb,d.ec, d.ea,0,d.ec, guideCol,guideW,guideDsh);
+  cln(d.ea,d.eb,d.ec, 0,d.eb,d.ec, guideCol,guideW,guideDsh);
+
+  // Dashed step path (thick, colored per axis)
+  // a-step (red)
+  cln(d.oa,d.ob,d.oc, p1a,p1b,p1c, 'rgba(255,107,107,.6)',2.8,[6,4]);
+  cdt(p1a,p1b,p1c, 3.5,'rgba(255,107,107,.7)');
+  // b-step (green)
+  cln(p1a,p1b,p1c, p2a,p2b,p2c, 'rgba(105,219,124,.6)',2.8,[6,4]);
+  cdt(p2a,p2b,p2c, 3.5,'rgba(105,219,124,.7)');
+  // c-step (blue)
+  cln(p2a,p2b,p2c, d.ea,d.eb,d.ec, 'rgba(116,192,252,.6)',2.8,[6,4]);
+
+  // Final arrow
+  if(phase==='final'){
+    cc.shadowColor='rgba(255,215,59,.5)';cc.shadowBlur=14;
+    car(d.oa,d.ob,d.oc, d.ea,d.eb,d.ec, '#ffd43b',4,13);
+    cc.shadowBlur=0;
+    cdt(d.oa,d.ob,d.oc,7,'#ffd43b');
+    cdt(d.ea,d.eb,d.ec,7,'#69db7c');
+    const mx2=(d.oa+d.ea)/2,my2=(d.ob+d.eb)/2,mz2=(d.oc+d.ec)/2;
+    ctx(mx2,my2,mz2,`[${h},${k},${l}]`,'#ffd43b',-14,-14,13);
+  }
+}
+
+// ========== CUBIC PLANE ==========
+function calcCubPln(h,k,l){const ia=h?1/h:Infinity,ib=k?1/k:Infinity,ic=l?1/l:Infinity;const oa=ia<0?1:0,ob=ib<0?1:0,oc=ic<0?1:0;const pts=[];if(ia!==Infinity)pts.push({a:oa+ia,b:ob,c:oc,axis:'a',val:ia});if(ib!==Infinity)pts.push({a:oa,b:ob+ib,c:oc,axis:'b',val:ib});if(ic!==Infinity)pts.push({a:oa,b:ob,c:oc+ic,axis:'c',val:ic});return{ia,ib,ic,oa,ob,oc,pts};}
+
+function cubPlnSteps(h,k,l){
+  const p=calcCubPln(h,k,l);const s=[];const nc=(h<0?1:0)+(k<0?1:0)+(l<0?1:0);
+  s.push({t:`Plane <strong>(${h},${k},${l})</strong> — <strong>${nc} negative</strong>`,p:'cube'});
+  s.push({t:`<strong>Reciprocals:</strong><br>a=1/${h}=<span class="red">${nf(p.ia)}</span><br>b=1/${k}=<span class="grn">${nf(p.ib)}</span><br>c=1/${l}=<span class="blu">${nf(p.ic)}</span>`,p:'cube'});
+  if(nc>0){const pp=[];if(h<0)pp.push('a neg → shift a to 1');if(k<0)pp.push('b neg → shift b to 1');if(l<0)pp.push('c neg → shift c to 1');s.push({t:`<strong>Shift origin:</strong><br>${pp.join('<br>')}<br>Origin: <strong>(${p.oa},${p.ob},${p.oc})</strong>`,p:'origin'});}
+  else s.push({t:`All positive → origin <strong>(0,0,0)</strong>`,p:'origin'});
+
+  // One point at a time
+  const axes=[{idx:h,val:p.ia,ax:'a',col:'red',pk:'pt_a'},{idx:k,val:p.ib,ax:'b',col:'grn',pk:'pt_b'},{idx:l,val:p.ic,ax:'c',col:'blu',pk:'pt_c'}];
+  axes.forEach(a=>{
+    if(a.idx!==0){const pt=p.pts.find(pt=>pt.axis===a.ax);s.push({t:`Mark <span class="${a.col}"><strong>${a.ax}-axis</strong></span> at <span class="${a.col}"><strong>${nf(a.val)}</strong></span><br>Point: (${nf(pt.a)},${nf(pt.b)},${nf(pt.c)})`,p:a.pk});}
+    else s.push({t:`<span class="${a.col}"><strong>${a.ax}-axis</strong></span> = ∞ → plane is <strong>parallel</strong>. Skip!`,p:a.pk});
+  });
+  s.push({t:`<strong>Connect the points!</strong><br>Shaded area = plane (${h},${k},${l})`,p:'plane'});
+  return s;
+}
+
+function drawCubPln(h,k,l,phase){
+  const p=calcCubPln(h,k,l);if(phase==='cube')return;
+  cdt(p.oa,p.ob,p.oc,5,'#ffd43b');ctx(p.oa,p.ob,p.oc,'Origin','#ffd43b',p.oa>.5?16:-20,p.oc>.5?-13:13,9);
+  if(phase==='origin')return;
+  const phO=['pt_a','pt_b','pt_c','plane'];const pi=phO.indexOf(phase);if(pi<0)return;
+  const cols=['#ff6b6b','#69db7c','#74c0fc'];const dcols=['rgba(255,107,107,.35)','rgba(105,219,124,.35)','rgba(116,192,252,.35)'];
+  const indices=[h,k,l];
+  p.pts.forEach((pt,idx)=>{
+    // Find which axis this point belongs to and its phase index
+    const axIdx=['a','b','c'].indexOf(pt.axis);
+    if(pi>=axIdx){
+      const isCur=(pi===axIdx);
+      cln(p.oa,p.ob,p.oc,pt.a,pt.b,pt.c,dcols[axIdx],1.5,[4,3]);
+      cdt(pt.a,pt.b,pt.c,isCur?7:5,cols[axIdx]);
+    }
+  });
+  // Show ∞ for parallel axes — progressive extension from finite points
+  const axNames=['a','b','c'];
+  const finCubPts=p.pts.map(pt=>[pt.a,pt.b,pt.c]);
+  [h,k,l].forEach((idx,axIdx)=>{
+    if(idx===0 && pi>=axIdx){
+      const isCur=(pi===axIdx);
+      const dirs=[[1,0,0],[0,1,0],[0,0,1]];const d=dirs[axIdx];
+      const len=0.4;const fade=isCur?0.9:0.4;
+      const col=cols[axIdx];const dc=dcols[axIdx];
+      cc.globalAlpha=fade;
+      if(finCubPts.length>0){
+        // Draw extension lines from each finite point along the ∞ direction
+        finCubPts.forEach(fp=>{
+          cln(fp[0],fp[1],fp[2], fp[0]+d[0]*len,fp[1]+d[1]*len,fp[2]+d[2]*len, dc,2.5,[5,4]);
+          cln(fp[0],fp[1],fp[2], fp[0]-d[0]*len,fp[1]-d[1]*len,fp[2]-d[2]*len, dc,2.5,[5,4]);
+          cdt(fp[0]+d[0]*len,fp[1]+d[1]*len,fp[2]+d[2]*len, isCur?4:2.5, col);
+          cdt(fp[0]-d[0]*len,fp[1]-d[1]*len,fp[2]-d[2]*len, isCur?4:2.5, col);
+        });
+      }
+      // Also show ∞ label along origin axis
+      const ox=p.oa,oy=p.ob,oz=p.oc;
+      cln(ox,oy,oz, ox+d[0]*len,oy+d[1]*len,oz+d[2]*len, dc,2,[4,3]);
+      ctx(ox+d[0]*len*.65,oy+d[1]*len*.65,oz+d[2]*len*.65, axNames[axIdx]+'=∞',col,0,isCur?-15:0,isCur?12:9);
+      cc.globalAlpha=1;
+    }
+  });
+    if(phase==='plane'&&p.pts.length>=2){
+    const pp=p.pts.map(pt=>cubPrj(pt.a,pt.b,pt.c));
+    cc.fillStyle='rgba(116,192,252,.18)';cc.beginPath();cc.moveTo(pp[0].x,pp[0].y);for(let i=1;i<pp.length;i++)cc.lineTo(pp[i].x,pp[i].y);cc.closePath();cc.fill();cc.strokeStyle='rgba(116,192,252,.55)';cc.lineWidth=2;cc.stroke();
+    // Handle 2-point planes (one index=0) - extend
+    if(p.pts.length===2){
+      let ext0,ext1;const pt0=p.pts[0],pt1=p.pts[1];
+      if(h===0){ext0={a:pt0.a+1,b:pt0.b,c:pt0.c};ext1={a:pt1.a+1,b:pt1.b,c:pt1.c};}
+      else if(k===0){ext0={a:pt0.a,b:pt0.b+1,c:pt0.c};ext1={a:pt1.a,b:pt1.b+1,c:pt1.c};}
+      else if(l===0){ext0={a:pt0.a,b:pt0.b,c:pt0.c+1};ext1={a:pt1.a,b:pt1.b,c:pt1.c+1};}
+      if(ext0){const qp=[cubPrj(pt0.a,pt0.b,pt0.c),cubPrj(pt1.a,pt1.b,pt1.c),cubPrj(ext1.a,ext1.b,ext1.c),cubPrj(ext0.a,ext0.b,ext0.c)];cc.fillStyle='rgba(116,192,252,.12)';cc.beginPath();cc.moveTo(qp[0].x,qp[0].y);for(let i=1;i<4;i++)cc.lineTo(qp[i].x,qp[i].y);cc.closePath();cc.fill();cc.strokeStyle='rgba(116,192,252,.4)';cc.lineWidth=1.5;cc.stroke();}
+    }
+    p.pts.forEach((pt,i)=>{cdt(pt.a,pt.b,pt.c,7,cols[['a','b','c'].indexOf(pt.axis)]);});
+    const cx2=p.pts.reduce((s,p)=>s+p.a,0)/p.pts.length,cy2=p.pts.reduce((s,p)=>s+p.b,0)/p.pts.length,cz2=p.pts.reduce((s,p)=>s+p.c,0)/p.pts.length;
+    ctx(cx2,cy2,cz2,`(${h},${k},${l})`,'#ffd43b',0,0,12);
+  }
+}
+
+// ========== HEX DIRECTION ==========
+function calcHexDir(h,k,i,l){const mx=Math.max(Math.abs(h),Math.abs(k),Math.abs(l),1);const sh=h/mx,sk=k/mx,sl=l/mx;const oz=sl<0?HH:0;return{sh,sk,sl,mx,oz,ex:sh*a1x+sk*a2x,ey:sh*a1y+sk*a2y,ez:oz+sl*HH};}
+
+function hexDirSteps(h,k,i,l){
+  const valid=(h+k+i===0);const d=calcHexDir(h,k,i,l);const s=[];
+  s.push({t:`<strong>Hex Direction [${h}, ${k}, ${l}]</strong><br><span style="opacity:.7">3-index: [a₁, a₂, c]</span><br><br><span class="ylw">Remember:</span> Hex directions use only 3 axes!<br>We ignore a₃ (it\'s redundant).`,p:'cube'});
+  if(!valid){s.push({t:`<span class="red">4-index check: h+k+i=${h+k+i}≠0 — INVALID</span>`,p:'cube'});return s;}
+  s.push({t:`<strong>Step 1: Divide by largest = ${d.mx}</strong><br><br><span class="red">a₁ = ${nf(d.sh)}</span><br><span class="grn">a₂ = ${nf(d.sk)}</span><br><span class="blu">c = ${nf(d.sl)}</span><br><br><span style="opacity:.7">These tell you HOW FAR to move on each axis</span>`,p:'cube'});
+  if(d.sl<0){
+    s.push({t:`<strong>Step 2: Shift origin to TOP!</strong><br><br><span class="ylw">c = ${nf(d.sl)} is negative!</span><br>c only goes 0→1 (bottom→top), so negative c goes below the cell.<br><br><strong>Fix:</strong> Move origin to <strong>top face center</strong>.<br>Now c goes downward from there.<br><br><span style="opacity:.7">Base axes (a₁, a₂) extend ±1 from center — no shift needed for them.</span>`,p:'origin'});
+  } else {
+    s.push({t:`<strong>Step 2: Start at origin (center${d.oz>0?', top face':''})</strong><br><br><span style="opacity:.7">Base axes start from center.${d.sl>=0?'<br>c is positive — no shift needed.':''}</span>`,p:'origin'});
+  }
+  let sn=3;
+  if(d.sh!==0){s.push({t:`<strong>Step ${sn}: Move along a₁</strong><br><br>Go <span class="red"><strong>${nf(d.sh)}</strong></span> along a₁${d.sh<0?' (backward!)':''}<br><br><span style="opacity:.7">a₁ points down-left</span>`,p:'step_a1'});sn++;}
+  if(d.sk!==0){s.push({t:`<strong>Step ${sn}: Move along a₂</strong><br><br>Go <span class="grn"><strong>${nf(d.sk)}</strong></span> along a₂${d.sk<0?' (backward!)':''}<br><br><span style="opacity:.7">a₂ points right</span>`,p:'step_a2'});sn++;}
+  if(d.sl!==0){s.push({t:`<strong>Step ${sn}: Move along c</strong><br><br>Go <span class="blu"><strong>${nf(d.sl)}</strong></span> along c${d.sl<0?' (downward from shifted origin!)':' (upward)'}<br><br><span style="opacity:.7">c points straight up</span>`,p:'step_c'});}
+  s.push({t:`<strong>Draw the arrow!</strong><br><br>Single arrow from origin to endpoint.${d.sl<0?'<br><br><span class="ylw">Origin was shifted to top because c is negative!</span>':'<br><br><span class="ylw">That\\\'s it!</span>'}`,p:'final'});
+  return s;
+}
+function drawHexDir(h,k,i,l,phase){
+  const valid=(h+k+i===0);const d=calcHexDir(h,k,i,l);if(!valid||phase==='cube')return;
+  const oz=d.oz;
+  // Origin marker
+  dt(0,0,oz,5,'#ffd43b');tx(0,0,oz,'Origin','#ffd43b',-20,13,9);
+  // If c-shifted, show old origin and shift line
+  if(oz>0){
+    dt(0,0,0,3,'rgba(255,255,255,.4)');tx(0,0,0,'O (old)','rgba(255,255,255,.4)',-20,13,8);
+    cc.save();cc.shadowColor='rgba(255,215,59,.5)';cc.shadowBlur=8;
+    ln(0,0,0, 0,0,oz, '#ffd43b', 1.5, [4,4]);
+    cc.restore();
+    tx(0,0,oz,"O' (top)",'#ffd43b',12,-8,9);
+  }
+  if(phase==='origin')return;
+  let cx2=0,cy2=0,cz2=oz;const phs=['step_a1','step_a2','step_c','final'];const pi=phs.indexOf(phase);
+  // Step markers on axes + cumulative walk path
+  if(pi>=0&&d.sh!==0){
+    const ax=d.sh*a1x, ay=d.sh*a1y;
+    cc.shadowColor='rgba(255,107,107,.6)';cc.shadowBlur=10;
+    dt(ax,ay,oz,6,'#ff6b6b');cc.shadowBlur=0;
+    tx(ax,ay,oz,nf(d.sh),'#ff6b6b',0,16,10);
+    ln(cx2,cy2,cz2, cx2+d.sh*a1x, cy2+d.sh*a1y, cz2, 'rgba(255,107,107,.35)',1.5,[5,4]);
+    cx2+=d.sh*a1x; cy2+=d.sh*a1y;
+  }
+  if(pi>=1&&d.sk!==0){
+    const ax=d.sk*a2x, ay=d.sk*a2y;
+    cc.shadowColor='rgba(105,219,124,.6)';cc.shadowBlur=10;
+    dt(ax,ay,oz,6,'#69db7c');cc.shadowBlur=0;
+    tx(ax,ay,oz,nf(d.sk),'#69db7c',0,16,10);
+    ln(cx2,cy2,cz2, cx2+d.sk*a2x, cy2+d.sk*a2y, cz2, 'rgba(105,219,124,.35)',1.5,[5,4]);
+    cx2+=d.sk*a2x; cy2+=d.sk*a2y;
+  }
+  if(pi>=2&&d.sl!==0){
+    const az=oz+d.sl*HH;
+    cc.shadowColor='rgba(116,192,252,.6)';cc.shadowBlur=10;
+    dt(0,0,az,6,'#74c0fc');cc.shadowBlur=0;
+    tx(0,0,az,nf(d.sl),'#74c0fc',12,0,10);
+    ln(cx2,cy2,cz2, cx2, cy2, cz2+d.sl*HH, 'rgba(116,192,252,.35)',1.5,[5,4]);
+    cz2+=d.sl*HH;
+  }
+  if(phase==='final'){
+    // ── Highlight nearest existing reference line at endpoint ──
+    const ex=d.ex, ey=d.ey, ez=d.ez;
+    // All vertical reference line positions (6 edge midpoints + center)
+    const refLines=[];
+    for(let g=0;g<3;g++){
+      const e1=g, e2=(g+1)%6, e3=(g+3)%6, e4=(g+4)%6;
+      refLines.push({x:(hexV[e1].x+hexV[e2].x)/2, y:(hexV[e1].y+hexV[e2].y)/2});
+      refLines.push({x:(hexV[e3].x+hexV[e4].x)/2, y:(hexV[e3].y+hexV[e4].y)/2});
+    }
+    for(let v=0;v<6;v++) refLines.push({x:hexV[v].x, y:hexV[v].y});
+    refLines.push({x:0, y:0});
+
+    // Find closest vertical line to endpoint
+    let minD=999, nearX=0, nearY=0;
+    refLines.forEach(r=>{
+      const dd=Math.sqrt((ex-r.x)**2+(ey-r.y)**2);
+      if(dd<minD){minD=dd;nearX=r.x;nearY=r.y;}
+    });
+
+    // Redraw that SAME reference line but glowing green
+    if(minD<0.5){
+      cc.save();
+      cc.shadowColor='rgba(105,219,124,.9)';cc.shadowBlur=16;
+      ln(nearX,nearY,0, nearX,nearY,HH, 'rgba(105,219,124,.6)', 2, [5,5]);
+      cc.restore();
+    }
+
+    // Glowing endpoint dot
+    cc.shadowColor='rgba(105,219,124,.8)';cc.shadowBlur=18;
+    dt(d.ex,d.ey,d.ez,8,'#69db7c');
+    cc.shadowBlur=0;
+    // Bold arrow from (shifted) origin to endpoint
+    cc.shadowColor='rgba(255,215,59,.5)';cc.shadowBlur=12;
+    ar(0,0,oz,d.ex,d.ey,d.ez,'#ffd43b',3.5,12);
+    cc.shadowBlur=0;
+    dt(0,0,oz,5,'#ffd43b');
+    tx(d.ex/2,d.ey/2,d.ez/2,`[${h},${k},${l}]`,'#ffd43b',-14,-14,11);
+  }
+}
+
+// ========== HEX PLANE ==========
+function calcHexPln(h,k,i,l){
+  const ia1=h?1/h:Infinity,ia2=k?1/k:Infinity,ia3=i?1/i:Infinity,ic=l?1/l:Infinity;
+  // Origin shifting: ONLY shift c when c-reciprocal is negative
+  // Base axes extend -1 to +1 in hex, so negative base intercepts are fine
+  // But c only goes 0→1, so c<0 means outside the cell
+  let oz=0;const shifts=[];
+  if(ic!==Infinity&&ic<0){oz+=HH;shifts.push('c');}
+  const pts=[];
+  if(ia1!==Infinity)pts.push({x:ia1*a1x,y:ia1*a1y,z:oz,label:'a₁='+nf(ia1),axis:'a₁',val:ia1});
+  if(ia2!==Infinity)pts.push({x:ia2*a2x,y:ia2*a2y,z:oz,label:'a₂='+nf(ia2),axis:'a₂',val:ia2});
+  if(ia3!==Infinity)pts.push({x:ia3*a3x,y:ia3*a3y,z:oz,label:'a₃='+nf(ia3),axis:'a₃',val:ia3});
+  if(ic!==Infinity)pts.push({x:0,y:0,z:oz+ic*HH,label:'c='+nf(ic),axis:'c',val:ic});
+  return{ia1,ia2,ia3,ic,pts,ox:0,oy:0,oz,shifts};
+}
+
+function hexPlnSteps(h,k,i,l){
+  const valid=(h+k+i===0);const p=calcHexPln(h,k,i,l);const s=[];
+  // Step 0: Show the plane
+  s.push({t:`<strong>Hex Plane (${h},${k},${i},${l})</strong><br><span style="opacity:.7">4-index: (a₁, a₂, a₃, c)</span><br><br>h+k+i = ${h}+${k}+${i} = ${h+k+i} ${valid?'<span class="grn">= 0 ✓</span>':'<span class="red">≠ 0 — INVALID!</span>'}<br><br><span class="ylw">Remember:</span> Hex planes use ALL 4 axes!`,p:'cube'});
+  if(!valid){s.push({t:`<strong>Cannot exist!</strong> i should be ${-(h+k)}`,p:'cube'});return s;}
+  
+  // Step 1: Reciprocals
+  s.push({t:`<strong>Step 1: Take reciprocals</strong><br><br><span class="red">a₁ = 1/${h} = ${nf(p.ia1)}</span><br><span class="grn">a₂ = 1/${k} = ${nf(p.ia2)}</span><br><span class="org">a₃ = 1/${i} = ${nf(p.ia3)}</span><br><span class="blu">c = 1/${l} = ${nf(p.ic)}</span><br><br><span style="opacity:.7">Number = where it cuts that axis<br>∞ = never cuts = plane goes forever along it</span>`,p:'cube'});
+
+  // Step 1b: Origin shift (if needed — only for negative c)
+  if(p.shifts.length>0){
+    s.push({t:`<strong>Step 2: Shift origin to TOP!</strong><br><br>c reciprocal is <span class="red">negative (${nf(p.ic)})</span><br><br>c only goes 0→1 (bottom→top), so negative c is <strong>below the cell!</strong><br><br>Fix: Move origin to <strong>top of prism</strong>.<br>Now c goes downward from there.<br><br><span style="opacity:.7">Base axes (a₁,a₂,a₃) extend ±1, so negative base intercepts stay inside. No shift needed for them.</span>`,p:'cube'});
+  }
+
+  // Type hint
+  const numInf=[h,k,i,l].filter(x=>x===0).length;
+  const numFin=4-numInf;
+  let hint='';
+  if(numInf===3)hint='<br><span class="ylw">3 infinities → flat slice (basal/ceiling)</span>';
+  else if(numInf===1&&l===0)hint='<br><span class="ylw">c=∞ → vertical wall</span>';
+  else if(numInf===1)hint='<br><span class="ylw">1 infinity → plane extends along that axis</span>';
+  else if(numInf===0)hint='<br><span class="ylw">No infinities → tilted plane with '+numFin+' points</span>';
+  if(hint)s.push({t:hint.slice(4),p:'cube'});
+
+  // Steps for each axis
+  const axes=[{idx:h,val:p.ia1,ax:'a₁',col:'red',pk:'pt_a1',dirName:'down-left'},{idx:k,val:p.ia2,ax:'a₂',col:'grn',pk:'pt_a2',dirName:'right'},{idx:i,val:p.ia3,ax:'a₃',col:'org',pk:'pt_a3',dirName:'up (into page)'},{idx:l,val:p.ic,ax:'c',col:'blu',pk:'pt_c',dirName:'straight up'}];
+  let stepNum=p.shifts.length>0?3:2;
+  axes.forEach(a=>{
+    if(a.idx!==0){
+      const negNote=a.val<0?'<br><span class="ylw">Negative → measured from shifted origin</span>':'';
+      s.push({t:`<strong>Step ${stepNum}: Mark ${a.ax}</strong><br><br>Go <span class="${a.col}"><strong>${nf(a.val)}</strong></span> along ${a.ax}${a.val<0?' <strong>(negative direction!)</strong>':''}<br><br>Place a <strong>dot</strong> there.${negNote}<br><span style="opacity:.7">${a.ax} points ${a.dirName}</span>`,p:a.pk});
+    } else {
+      s.push({t:`<strong>Step ${stepNum}: ${a.ax} = ∞</strong><br><br>The plane <strong>never touches</strong> ${a.ax}.<br><br>It spreads forever along ${a.ax}.<br><span style="opacity:.7">${a.ax} points ${a.dirName}<br>Think: the plane slides along this axis without stopping</span>`,p:a.pk});
+    }
+    stepNum++;
+  });
+
+  // Final connect step
+  let connectHint='Connect the dots!';
+  if(numInf===3)connectHint='Only 1 dot → flat plane covers the whole hexagon at that height';
+  else if(numInf===1&&l===0)connectHint='Connect the dots → then extend UP and DOWN (c=∞) to make a wall';
+  else if(numInf===1)connectHint='Connect the dots → then extend along the ∞ axis to fill the plane';
+  else if(numInf===0)connectHint='Connect all the dots → that triangle/quad IS the plane!';
+  else if(numInf===2)connectHint='Connect the dots → extend along both ∞ axes to fill the plane';
+
+  s.push({t:`<strong>Step ${stepNum}: ${connectHint}</strong><br><br><span style="opacity:.7">Shaded area = plane (${h},${k},${i},${l})</span>`,p:'plane'});
+  return s;
+}
+
+function drawHexPln(h,k,i,l,phase){
+  const valid=(h+k+i===0);if(!valid||phase==='cube')return;
+  const p=calcHexPln(h,k,i,l);
+  // Original origin dot
+  dt(0,0,0,4,'rgba(255,255,255,.3)');
+  tx(0,0,0,'O','rgba(255,255,255,.4)',14,0,9);
+
+  // Show shifted origin if applicable (c shifted to top)
+  if(p.shifts.length>0){
+    // Vertical dashed line showing the shift path
+    ln(0,0,0, p.ox,p.oy,p.oz, '#ffd43b', 2, [6,4]);
+    // Big bold shifted origin dot
+    dt(p.ox,p.oy,p.oz, 8, '#ffd43b');
+    // Clear label
+    tx(p.ox,p.oy,p.oz, 'O\' (new origin)', '#ffd43b', 0, -18, 11);
+    // Small label on old origin
+    tx(0,0,0,'(old)', 'rgba(255,255,255,.35)', 14, 12, 8);
+  }
+
+  const phO=['pt_a1','pt_a2','pt_a3','pt_c','plane'];
+  const pi=phO.indexOf(phase);if(pi<0)return;
+
+  // Axis info map
+  const aMap=[
+    {key:'pt_a1',idx:h,ax:'a₁',pt:p.pts.find(q=>q.axis==='a₁'),col:'#ff6b6b',dc:'rgba(255,107,107,.4)',dir:[a1x,a1y,0]},
+    {key:'pt_a2',idx:k,ax:'a₂',pt:p.pts.find(q=>q.axis==='a₂'),col:'#69db7c',dc:'rgba(105,219,124,.4)',dir:[a2x,a2y,0]},
+    {key:'pt_a3',idx:i,ax:'a₃',pt:p.pts.find(q=>q.axis==='a₃'),col:'#ffa94d',dc:'rgba(255,169,77,.4)',dir:[a3x,a3y,0]},
+    {key:'pt_c', idx:l,ax:'c', pt:p.pts.find(q=>q.axis==='c'), col:'#74c0fc',dc:'rgba(116,192,252,.4)',dir:[0,0,HH]}
+  ];
+
+  // Collect revealed finite points and infinity axes
+  const finPts=[];const infAxes=[];
+  aMap.forEach(a=>{
+    const api=phO.indexOf(a.key);
+    if(pi>=api){
+      if(a.idx!==0 && a.pt){
+        finPts.push({...a.pt,col:a.col,dc:a.dc,ax:a.ax,isCur:(pi===api)});
+      } else if(a.idx===0){
+        infAxes.push({dir:a.dir,col:a.col,dc:a.dc,ax:a.ax,isCur:(pi===api)});
+      }
+    }
+  });
+
+  // ═══ STEP 1: Draw guide lines from (shifted) origin to each finite intercept point ═══
+  const gox=p.ox||0, goy=p.oy||0, goz=p.oz||0;
+  finPts.forEach(pt=>{
+    // Thin dashed guide line from origin (shifted if applicable)
+    ln(gox,goy,goz, pt.x,pt.y,pt.z, pt.dc, 1.5, [4,3]);
+    // Bold intercept dot
+    const sz=pt.isCur?8:6;
+    dt(pt.x,pt.y,pt.z, sz, pt.col);
+    // Label
+    const above=pt.z>HH*0.4;
+    tx(pt.x,pt.y,pt.z, pt.label, pt.col, 0, above?-16:16, pt.isCur?11:9);
+  });
+
+  // ═══ STEP 2: Draw infinity markers ═══
+  infAxes.forEach(inf=>{
+    const d=inf.dir;
+    const fade=inf.isCur?0.85:0.35;
+    cc.globalAlpha=fade;
+
+    if(finPts.length>0){
+      // Extension arrows FROM each finite point along ∞ direction
+      finPts.forEach(pt=>{
+        const extLen=0.8;
+        // Positive direction - dashed arrow with arrowhead dot
+        ln(pt.x,pt.y,pt.z, pt.x+d[0]*extLen,pt.y+d[1]*extLen,pt.z+d[2]*extLen, inf.dc, 2, [5,4]);
+        dt(pt.x+d[0]*extLen,pt.y+d[1]*extLen,pt.z+d[2]*extLen, inf.isCur?4:2, inf.col);
+        // Negative direction
+        ln(pt.x,pt.y,pt.z, pt.x-d[0]*extLen,pt.y-d[1]*extLen,pt.z-d[2]*extLen, inf.dc, 2, [5,4]);
+        dt(pt.x-d[0]*extLen,pt.y-d[1]*extLen,pt.z-d[2]*extLen, inf.isCur?4:2, inf.col);
+      });
+      // ∞ label near shifted origin
+      tx(p.ox+d[0]*0.6,p.oy+d[1]*0.6,p.oz+d[2]*0.5, inf.ax+'=∞', inf.col, 0, inf.isCur?-14:0, inf.isCur?11:8);
+    } else {
+      // No finite points yet — show ∞ arrows from shifted origin
+      const sc=0.65;
+      ln(p.ox,p.oy,p.oz, p.ox+d[0]*sc,p.oy+d[1]*sc,p.oz+d[2]*sc, inf.dc, 2.5, [6,4]);
+      ln(p.ox,p.oy,p.oz, p.ox-d[0]*sc,p.oy-d[1]*sc,p.oz-d[2]*sc, inf.dc, 2.5, [6,4]);
+      dt(p.ox+d[0]*sc,p.oy+d[1]*sc,p.oz+d[2]*sc, inf.isCur?5:3, inf.col);
+      dt(p.ox-d[0]*sc,p.oy-d[1]*sc,p.oz-d[2]*sc, inf.isCur?5:3, inf.col);
+      tx(p.ox+d[0]*sc*0.75,p.oy+d[1]*sc*0.75,p.oz+d[2]*sc*0.6, inf.ax+'=∞', inf.col, 0, inf.isCur?-15:0, inf.isCur?12:9);
+    }
+    cc.globalAlpha=1;
+  });
+
+  // ═══ STEP 3: Draw the final plane ═══
+  if(phase==='plane'){
+    const fp=p.pts;
+    const plnCol='rgba(140,180,255,.20)';
+    const plnEdge='rgba(140,180,255,.6)';
+    const plnEdgeW=2.5;
+
+    // Count how many base axes are ∞ vs finite
+    const baseInf=[h,k,i].filter(x=>x===0).length;
+    const cInf=(l===0)?1:0;
+
+    // ── CASE A: 3 or 4 finite points → polygon ──
+    if(fp.length>=3){
+      // Sort points for proper polygon winding (by angle from centroid)
+      const cx3=fp.reduce((s,p)=>s+p.x,0)/fp.length;
+      const cy3=fp.reduce((s,p)=>s+p.y,0)/fp.length;
+      const cz3=fp.reduce((s,p)=>s+p.z,0)/fp.length;
+      const sorted=[...fp].sort((a,b)=>{
+        const aa=Math.atan2(a.y-cy3,a.x-cx3)+((a.z-cz3)>0?0.01:-0.01);
+        const bb=Math.atan2(b.y-cy3,b.x-cx3)+((b.z-cz3)>0?0.01:-0.01);
+        return aa-bb;
+      });
+      const pp=sorted.map(pt=>prj(pt.x,pt.y,pt.z));
+
+      // Solid edge lines (exam style — bold colored connecting lines)
+      for(let j=0;j<sorted.length;j++){
+        const nj=(j+1)%sorted.length;
+        ln(sorted[j].x,sorted[j].y,sorted[j].z, sorted[nj].x,sorted[nj].y,sorted[nj].z, plnEdge, plnEdgeW);
+      }
+      // Fill
+      cc.fillStyle=plnCol;cc.beginPath();cc.moveTo(pp[0].x,pp[0].y);
+      for(let j=1;j<pp.length;j++)cc.lineTo(pp[j].x,pp[j].y);
+      cc.closePath();cc.fill();
+    }
+
+    // ── CASE B: 2 finite base points + c=∞ → vertical wall ──
+    else if(fp.length===2 && cInf){
+      const pt0=fp[0],pt1=fp[1];
+      // Rectangle from base (z=0) to top (z=HH)
+      const corners=[
+        {x:pt0.x,y:pt0.y,z:0}, {x:pt1.x,y:pt1.y,z:0},
+        {x:pt1.x,y:pt1.y,z:HH}, {x:pt0.x,y:pt0.y,z:HH}
+      ];
+      const pp=corners.map(c=>prj(c.x,c.y,c.z));
+      // Solid edges
+      for(let j=0;j<4;j++){
+        const nj=(j+1)%4;
+        ln(corners[j].x,corners[j].y,corners[j].z, corners[nj].x,corners[nj].y,corners[nj].z, plnEdge, plnEdgeW);
+      }
+      // Fill
+      cc.fillStyle=plnCol;cc.beginPath();cc.moveTo(pp[0].x,pp[0].y);
+      for(let j=1;j<4;j++)cc.lineTo(pp[j].x,pp[j].y);
+      cc.closePath();cc.fill();
+    }
+
+    // ── CASE C: 3 finite base points + c=∞ → vertical prism slice ──
+    else if(fp.length===3 && cInf){
+      // 3 base points, extend vertically
+      const bot=fp.map(f=>({x:f.x,y:f.y,z:0}));
+      const top=fp.map(f=>({x:f.x,y:f.y,z:HH}));
+      // Draw bottom triangle
+      for(let j=0;j<3;j++){const nj=(j+1)%3;ln(bot[j].x,bot[j].y,0,bot[nj].x,bot[nj].y,0,plnEdge,plnEdgeW);}
+      // Draw top triangle
+      for(let j=0;j<3;j++){const nj=(j+1)%3;ln(top[j].x,top[j].y,HH,top[nj].x,top[nj].y,HH,plnEdge,plnEdgeW);}
+      // Vertical edges
+      for(let j=0;j<3;j++){ln(bot[j].x,bot[j].y,0,top[j].x,top[j].y,HH,plnEdge,plnEdgeW-0.5);}
+      // Fill each vertical face
+      for(let j=0;j<3;j++){
+        const nj=(j+1)%3;
+        const qp=[prj(bot[j].x,bot[j].y,0),prj(bot[nj].x,bot[nj].y,0),prj(top[nj].x,top[nj].y,HH),prj(top[j].x,top[j].y,HH)];
+        cc.fillStyle='rgba(140,180,255,.08)';cc.beginPath();cc.moveTo(qp[0].x,qp[0].y);
+        for(let q=1;q<4;q++)cc.lineTo(qp[q].x,qp[q].y);cc.closePath();cc.fill();
+      }
+    }
+
+    // ── CASE D: 2 finite points (1 base + c) + base ∞'s → extend along ∞ base axes ──
+    else if(fp.length===2 && !cInf){
+      // We have 1 base point + c point, with 2 base ∞ axes
+      // Extend the line between them into a wider plane
+      const basePt=fp.find(f=>f.z<HH*0.5) || fp[0];
+      const cPt=fp.find(f=>f.z>=HH*0.5) || fp[1];
+      // Find the ∞ base axes
+      const infBase=[[h,a1x,a1y],[k,a2x,a2y],[i,a3x,a3y]].filter(a=>a[0]===0);
+      if(infBase.length>=1){
+        const d=infBase[0];
+        const ext=0.8;
+        // Extend base point along ∞ axis to form a triangle
+        const extPts=[
+          {x:basePt.x+d[1]*ext,y:basePt.y+d[2]*ext,z:basePt.z},
+          {x:basePt.x-d[1]*ext,y:basePt.y-d[2]*ext,z:basePt.z}
+        ];
+        // Draw quad: cPt → extPt1 → basePt → extPt2
+        const corners=[cPt,extPts[0],{x:basePt.x,y:basePt.y,z:basePt.z},extPts[1]];
+        const pp=corners.map(c=>prj(c.x,c.y,c.z));
+        for(let j=0;j<corners.length;j++){
+          const nj=(j+1)%corners.length;
+          ln(corners[j].x,corners[j].y,corners[j].z, corners[nj].x,corners[nj].y,corners[nj].z, plnEdge, 1.5, [5,3]);
+        }
+        cc.fillStyle=plnCol;cc.beginPath();cc.moveTo(pp[0].x,pp[0].y);
+        for(let j=1;j<pp.length;j++)cc.lineTo(pp[j].x,pp[j].y);cc.closePath();cc.fill();
+      }
+    }
+
+    // ── CASE E: Basal plane (all base=0, only c finite) ──
+    else if(fp.length===1 && baseInf===3){
+      const zv=fp[0].z;
+      // Draw hexagonal plane at height zv
+      const hp=[];
+      for(let j=0;j<6;j++)hp.push({x:hexV[j].x,y:hexV[j].y,z:zv});
+      const pp=hp.map(h=>prj(h.x,h.y,h.z));
+      // Solid hex edges
+      for(let j=0;j<6;j++){
+        const nj=(j+1)%6;
+        ln(hp[j].x,hp[j].y,zv, hp[nj].x,hp[nj].y,zv, plnEdge, plnEdgeW);
+      }
+      // Fill
+      cc.fillStyle=plnCol;cc.beginPath();cc.moveTo(pp[0].x,pp[0].y);
+      for(let j=1;j<6;j++)cc.lineTo(pp[j].x,pp[j].y);
+      cc.closePath();cc.fill();
+    }
+
+    // ── Redraw intercept dots on TOP of plane (so they're visible) ──
+    const dotCols={'a₁':'#ff6b6b','a₂':'#69db7c','a₃':'#ffa94d','c':'#74c0fc'};
+    fp.forEach(pt=>{
+      dt(pt.x,pt.y,pt.z, 8, dotCols[pt.axis]||'#fff');
+    });
+
+    // ── Plane label ──
+    if(fp.length>0){
+      const cx3=fp.reduce((s,p)=>s+p.x,0)/fp.length;
+      const cy3=fp.reduce((s,p)=>s+p.y,0)/fp.length;
+      const cz3=fp.reduce((s,p)=>s+p.z,0)/fp.length;
+      // Format label with bars for negatives
+      const fmt=v=>v<0?String(v):String(v);
+      tx(cx3,cy3,cz3, '('+fmt(h)+','+fmt(k)+','+fmt(i)+','+fmt(l)+')', '#ffd43b', 0, -18, 12);
+    }
+  }
+}
+// ========== EXAMPLES ==========
+const EX={
+  cub_dir:[
+    {h:3,k:2,l:1,lb:'[321]',tg:'0 neg',tc:'n0'},{h:1,k:1,l:1,lb:'[111]',tg:'0 neg',tc:'n0'},{h:2,k:1,l:0,lb:'[210]',tg:'0 neg',tc:'n0'},
+    {h:-1,k:1,l:1,lb:'[-111]',tg:'1 neg',tc:'n1'},{h:2,k:-1,l:1,lb:'[2-11]',tg:'1 neg',tc:'n1'},{h:1,k:1,l:-1,lb:'[11-1]',tg:'1 neg',tc:'n1'},
+    {h:2,k:-1,l:-1,lb:'[2-1-1]',tg:'2 neg',tc:'n2'},{h:-1,k:-1,l:2,lb:'[-1-12]',tg:'2 neg',tc:'n2'},
+    {h:-1,k:-1,l:-1,lb:'[-1-1-1]',tg:'3 neg',tc:'n3'},
+  ],
+  cub_pln:[
+    {h:1,k:3,l:2,lb:'(132)',tg:'0 neg',tc:'n0'},{h:1,k:1,l:1,lb:'(111)',tg:'0 neg',tc:'n0'},
+    {h:1,k:-3,l:2,lb:'(1-32)',tg:'1 neg',tc:'n1'},{h:-1,k:1,l:1,lb:'(-111)',tg:'1 neg',tc:'n1'},
+    {h:2,k:-1,l:-1,lb:'(2-1-1)',tg:'2 neg',tc:'n2'},{h:-1,k:2,l:-1,lb:'(-12-1)',tg:'2 neg',tc:'n2'},
+    {h:-1,k:-1,l:-1,lb:'(-1-1-1)',tg:'3 neg',tc:'n3'},
+  ],
+  hex_dir:[
+    // ── LEVEL 1: Single axis (warm-up) — just go along ONE axis ──
+    {h:1,k:0,i:-1,l:0,lb:'[100]',tg:'L1 along a₁',tc:'n0'},
+    {h:0,k:1,i:-1,l:0,lb:'[010]',tg:'L1 along a₂',tc:'n0'},
+    {h:0,k:0,i:0,l:1,lb:'[001]',tg:'L1 along c',tc:'nz'},
+    {h:-1,k:0,i:1,l:0,lb:'[-100]',tg:'L1 neg a₁',tc:'n1'},
+    {h:0,k:-1,i:1,l:0,lb:'[0-10]',tg:'L1 neg a₂',tc:'n1'},
+    {h:0,k:0,i:0,l:-1,lb:'[00-1]',tg:'L1 neg c',tc:'n1'},
+    // ── LEVEL 2: Two axes, flat (no c) ──
+    {h:1,k:1,i:-2,l:0,lb:'[110]',tg:'L2 flat',tc:'n0'},
+    {h:2,k:1,i:-3,l:0,lb:'[210]',tg:'L2 flat',tc:'n0'},
+    {h:1,k:-1,i:0,l:0,lb:'[1-10]',tg:'L2 flat',tc:'n1'},
+    {h:-1,k:-1,i:2,l:0,lb:'[-1-10]',tg:'L2 flat',tc:'n1'},
+    {h:-1,k:1,i:0,l:0,lb:'[-110]',tg:'L2 HW',tc:'hw'},
+    // ── LEVEL 3: Two axes + c (3D diagonal) ──
+    {h:-1,k:0,i:1,l:1,lb:'[-101]',tg:'L3 EXAM',tc:'hw'},
+    {h:1,k:0,i:-1,l:1,lb:'[101]',tg:'L3 3D',tc:'n0'},
+    {h:0,k:1,i:-1,l:1,lb:'[011]',tg:'L3 3D',tc:'n0'},
+    {h:1,k:0,i:-1,l:-1,lb:'[10-1]',tg:'L3 neg c',tc:'n1'},
+    {h:0,k:-1,i:1,l:1,lb:'[0-11]',tg:'L3 neg a₂',tc:'n1'},
+    {h:-1,k:0,i:1,l:-1,lb:'[-10-1]',tg:'L3 two neg',tc:'n1'},
+    // ── LEVEL 4: All three + divide (hardest) ──
+    {h:1,k:2,i:-3,l:2,lb:'[122]',tg:'L4 HW',tc:'hw'},
+    {h:-1,k:2,i:-1,l:2,lb:'[-122]',tg:'L4 hard',tc:'hw'},
+    {h:2,k:-1,i:-1,l:0,lb:'[2-10]',tg:'L4 hard',tc:'n1'},
+    {h:-1,k:-1,i:2,l:1,lb:'[-1-11]',tg:'L4 hard',tc:'n1'},
+    {h:1,k:1,i:-2,l:2,lb:'[112]',tg:'L4 divide',tc:'n0'},
+    {h:2,k:1,i:-3,l:1,lb:'[211]',tg:'L4 divide',tc:'n0'},
+    {h:-2,k:1,i:1,l:1,lb:'[-211]',tg:'L4 hard',tc:'n1'},
+  ],
+  hex_pln:[
+    // ── LEVEL 1: BASAL (flat slices, all base=∞) ──
+    {h:0,k:0,i:0,l:1,lb:'(0001)',tg:'L1 basal',tc:'n0'},
+    {h:0,k:0,i:0,l:2,lb:'(0002)',tg:'L1 half-c',tc:'n0'},
+    {h:0,k:0,i:0,l:-1,lb:'(000-1)',tg:'L1 shift c!',tc:'n1'},
+    // ── LEVEL 2: PRISM (vertical walls, c=∞) ──
+    {h:1,k:-1,i:0,l:0,lb:'(1-100)',tg:'L2 prism',tc:'n1'},
+    {h:1,k:0,i:-1,l:0,lb:'(10-10)',tg:'L2 prism',tc:'n1'},
+    {h:0,k:1,i:-1,l:0,lb:'(01-10)',tg:'L2 prism',tc:'n1'},
+    {h:1,k:1,i:-2,l:0,lb:'(11-20)',tg:'L2 prism',tc:'n1'},
+    {h:-1,k:1,i:0,l:0,lb:'(-1100)',tg:'L2 neg prism',tc:'n1'},
+    // ── LEVEL 3: PYRAMID (tilted triangle — EXAM FAVORITE!) ──
+    {h:1,k:-1,i:0,l:1,lb:'(1-101)',tg:'L3 EXAM',tc:'hw'},
+    {h:1,k:0,i:-1,l:1,lb:'(10-11)',tg:'L3 pyramid',tc:'n1'},
+    {h:0,k:1,i:-1,l:1,lb:'(01-11)',tg:'L3 pyramid',tc:'n0'},
+    {h:-1,k:1,i:0,l:1,lb:'(-1101)',tg:'L3 neg a₁',tc:'n1'},
+    {h:-1,k:0,i:1,l:1,lb:'(-1011)',tg:'L3 neg a₁',tc:'n1'},
+    {h:0,k:-1,i:1,l:1,lb:'(0-111)',tg:'L3 neg a₂',tc:'n1'},
+    {h:1,k:-1,i:0,l:2,lb:'(1-102)',tg:'L3 half-c',tc:'n0'},
+    // ── LEVEL 4: 4-POINT PLANES (all axes cut) ──
+    {h:1,k:1,i:-2,l:-2,lb:'(11-2-2)',tg:'L4 HW',tc:'hw'},
+    {h:-1,k:0,i:1,l:3,lb:'(-1013)',tg:'L4 HW',tc:'hw'},
+    {h:2,k:-1,i:-1,l:2,lb:'(2-1-12)',tg:'L4 fractions',tc:'n1'},
+    {h:1,k:2,i:-3,l:1,lb:'(12-31)',tg:'L4 hard',tc:'n1'},
+    // ── LEVEL 5: ORIGIN SHIFT (negative c) ──
+    {h:1,k:0,i:-1,l:-1,lb:'(10-1-1)',tg:'L5 shift c',tc:'n1'},
+    {h:1,k:-1,i:0,l:-1,lb:'(1-10-1)',tg:'L5 shift c',tc:'n1'},
+    {h:0,k:1,i:-1,l:-2,lb:'(01-1-2)',tg:'L5 shift c',tc:'n1'},
+    {h:-1,k:0,i:1,l:-1,lb:'(-101-1)',tg:'L5 shift+neg',tc:'n1'},
+  ],
+};
+
+function buildExBtns(){
+  const row=document.getElementById('exRow');row.innerHTML='';
+  const key=sys+'_'+mode;const exs=EX[key]||[];
+  exs.forEach(e=>{
+    const b=document.createElement('button');b.className='ex-btn';
+    const match=sys==='cub'?(e.h===curH&&e.k===curK&&e.l===curL):(e.h===curH&&e.k===curK&&e.i===curI&&e.l===curL);
+    if(match)b.classList.add('active');
+    b.innerHTML=`${e.lb}<span class="neg-badge ${e.tc}">${e.tg}</span>`;
+    b.onclick=()=>{curH=e.h;curK=e.k;if(sys==='hex')curI=e.i;curL=e.l;curStep=0;rebuild();};
+    row.appendChild(b);
+  });
+}
+
+// ========== STEPS & PANEL ==========
+function getSteps(){
+  if(sys==='cub')return mode==='dir'?cubDirSteps(curH,curK,curL):cubPlnSteps(curH,curK,curL);
+  else return mode==='dir'?hexDirSteps(curH,curK,curI,curL):hexPlnSteps(curH,curK,curI,curL);
+}
+
+function buildPanel(){
+  const pan=document.getElementById('panel');const steps=getSteps();
+  const sysL=sys==='cub'?'Cubic':'Hexagonal';const modeL=mode==='dir'?'Direction':'Plane';
+  const br=mode==='dir'?['[',']']:['(',')'];
+  let idxStr;
+  if(sys==='cub') idxStr=`${curH},${curK},${curL}`;
+  else if(mode==='dir') idxStr=`${curH},${curK},${curL}`; // 3-index for hex dir
+  else idxStr=`${curH},${curK},${curI},${curL}`; // 4-index for hex planes
+  let html=`<div class="sec-title">${sysL} ${modeL} ${br[0]}${idxStr}${br[1]}</div>`;
+
+  if(sys==='hex'&&mode==='pln'&&(curH+curK+curI!==0)){
+    html+=`<div class="info-card warn-c"><div class="info-label">⚠ INVALID</div>h+k+i = ${curH+curK+curI} ≠ 0</div>`;
+  }
+
+  steps.forEach((s,idx)=>{
+    let cls='si';if(idx<curStep)cls+=' done';else if(idx===curStep)cls+=' current';
+    const dc=idx<curStep?'c':idx===curStep?'a':'p';
+    const dcn=idx<curStep?'✓':(idx+1);
+    html+=`<div class="${cls}" onclick="curStep=${idx};buildPanel();render();"><div class="sd ${dc}">${dcn}</div><div class="st">${s.t}</div></div>`;
+  });
+
+  // Summary at final step
+  if(curStep===steps.length-1){
+    if(sys==='cub'&&mode==='dir'){const d=calcCubDir(curH,curK,curL);if(d){html+=`<div class="info-card origin-c"><div class="info-label">Origin</div><div class="info-val">(${d.oa},${d.ob},${d.oc})</div></div><div class="info-card endpoint-c"><div class="info-label">Endpoint</div><div class="info-val">(${nf(d.ea)},${nf(d.eb)},${nf(d.ec)})</div></div>`;}}
+    if(sys==='cub'&&mode==='pln'){const p=calcCubPln(curH,curK,curL);html+=`<div class="info-card formula-c"><div class="info-label">Intercepts</div><div class="info-val">a=${nf(p.ia)}, b=${nf(p.ib)}, c=${nf(p.ic)}</div></div>`;}
+    if(sys==='hex'&&mode==='dir'&&(curH+curK+curI===0)){const d=calcHexDir(curH,curK,curI,curL);html+=`<div class="info-card formula-c"><div class="info-label">Scaled</div><div class="info-val">a₁=${nf(d.sh)}, a₂=${nf(d.sk)}, c=${nf(d.sl)}</div></div>`;}
+    if(sys==='hex'&&mode==='pln'&&(curH+curK+curI===0)){const p=calcHexPln(curH,curK,curI,curL);html+=`<div class="info-card formula-c"><div class="info-label">Intercepts</div><div class="info-val">a₁=${nf(p.ia1)}, a₂=${nf(p.ia2)}, a₃=${nf(p.ia3)}, c=${nf(p.ic)}</div></div>`;}
+  }
+
+  html+=`<div class="nav-row"><button class="nb" ${curStep===0?'disabled':''} onclick="curStep--;buildPanel();render();">← Back</button><button class="nb" ${curStep===steps.length-1?'disabled':''} onclick="curStep++;buildPanel();render();">Next →</button></div>`;
+  pan.innerHTML=html;
+}
+
+// ========== RENDER ==========
+function render(){
+  cc.clearRect(0,0,W,H);
+  const steps=getSteps();const phase=steps[curStep]?steps[curStep].p:'cube';
+  if(sys==='cub'){drawCubic();if(mode==='dir')drawCubDir(curH,curK,curL,phase);else drawCubPln(curH,curK,curL,phase);}
+  else{drawHex();if(mode==='dir')drawHexDir(curH,curK,curI,curL,phase);else drawHexPln(curH,curK,curI,curL,phase);}
+}
+
+// ========== CONTROLS ==========
+function updateHexExtras(){
+  // Show i input and h+k+i badge ONLY for hex planes
+  const showI=(sys==='hex'&&mode==='pln');
+  document.querySelectorAll('.hex-pln-extra').forEach(el=>el.classList.toggle('show',showI));
+  // Update input labels
+  if(sys==='cub'){
+    document.getElementById('lH').textContent='h';document.getElementById('lK').textContent='k';document.getElementById('lL').textContent='l';
+  } else if(mode==='dir'){
+    document.getElementById('lH').textContent='a₁';document.getElementById('lK').textContent='a₂';document.getElementById('lL').textContent='c';
+  } else {
+    document.getElementById('lH').textContent='h';document.getElementById('lK').textContent='k';document.getElementById('lL').textContent='l';
+  }
+}
+function setSys(s){
+  sys=s;curStep=0;
+  document.getElementById('sCub').className='sys-tab'+(s==='cub'?' act-cub':'');
+  document.getElementById('sHex').className='sys-tab'+(s==='hex'?' act-hex':'');
+  if(s==='cub'){curH=3;curK=2;curI=0;curL=1;SC=140;aX=-0.42;aY=0.62;}
+  else{curH=-1;curK=0;curI=1;curL=1;SC=110;aX=-0.45;aY=-0.10;}
+  updateHexExtras();updInputs();rebuild();
+}
+function setMode(m){
+  mode=m;curStep=0;
+  document.getElementById('mDir').className='mode-tab'+(m==='dir'?' act-dir':'');
+  document.getElementById('mPln').className='mode-tab'+(m==='pln'?' act-pln':'');
+  if(sys==='cub'){if(m==='dir'){curH=3;curK=2;curL=1;}else{curH=1;curK=3;curL=2;}}
+  else{if(m==='dir'){curH=-1;curK=0;curI=1;curL=1;}else{curH=0;curK=0;curI=0;curL=1;}}
+  updateHexExtras();updInputs();rebuild();
+}
+function goCustom(){
+  curH=parseInt(document.getElementById('cH').value)||0;
+  curK=parseInt(document.getElementById('cK').value)||0;
+  curL=parseInt(document.getElementById('cL').value)||0;
+  if(sys==='hex'&&mode==='pln'){const raw=document.getElementById('cI').value.trim();curI=raw===''?-(curH+curK):parseInt(raw)||0;}
+  else if(sys==='hex'&&mode==='dir'){curI=-(curH+curK);} // Auto-calc i for directions
+  if(curH===0&&curK===0&&curL===0&&(sys==='cub'||curI===0))return;
+  curStep=0;updInputs();rebuild();
+}
+function updInputs(){
+  document.getElementById('cH').value=curH;document.getElementById('cK').value=curK;document.getElementById('cL').value=curL;
+  if(sys==='hex'&&mode==='pln'){
+    document.getElementById('cI').value='';document.getElementById('cI').placeholder=curI;
+    document.getElementById('hexAuto').textContent=`i=-(${curH}+${curK})=${-(curH+curK)}`;
+    const v=(curH+curK+curI===0);const b=document.getElementById('hexRule');
+    b.textContent=v?'h+k+i=0 ✓':`h+k+i=${curH+curK+curI} ✗`;b.className='rule-badge hex-pln-extra show '+(v?'ok':'fail');
+    document.getElementById('cI').className='ci'+(v?'':' err');
+  } else if(sys==='hex'&&mode==='dir'){
+    curI=-(curH+curK); // Always auto-calc for directions
+  }
+}
+function rebuild(){buildExBtns();buildPanel();render();}
+
+// ========== INTERACTION ==========
+cv.addEventListener('mousedown',e=>{drag=true;lmx=e.clientX;lmy=e.clientY;});
+cv.addEventListener('mousemove',e=>{if(!drag)return;aY+=(e.clientX-lmx)*.006;aX+=(e.clientY-lmy)*.006;lmx=e.clientX;lmy=e.clientY;render();});
+cv.addEventListener('mouseup',()=>drag=false);cv.addEventListener('mouseleave',()=>drag=false);
+cv.addEventListener('wheel',e=>{e.preventDefault();SC=Math.max(60,Math.min(220,SC-e.deltaY*.3));render();},{passive:false});
+cv.addEventListener('touchstart',e=>{e.preventDefault();drag=true;lmx=e.touches[0].clientX;lmy=e.touches[0].clientY;});
+cv.addEventListener('touchmove',e=>{e.preventDefault();if(!drag)return;aY+=(e.touches[0].clientX-lmx)*.006;aX+=(e.touches[0].clientY-lmy)*.006;lmx=e.touches[0].clientX;lmy=e.touches[0].clientY;render();});
+cv.addEventListener('touchend',()=>drag=false);
+document.addEventListener('keydown',e=>{const s=getSteps();if((e.key==='ArrowRight'||e.key===' ')&&curStep<s.length-1){e.preventDefault();curStep++;buildPanel();render();}if(e.key==='ArrowLeft'&&curStep>0){e.preventDefault();curStep--;buildPanel();render();}});
+['cH','cK'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{if(sys==='hex'&&mode==='pln'){const h=parseInt(document.getElementById('cH').value)||0,k=parseInt(document.getElementById('cK').value)||0;document.getElementById('hexAuto').textContent=`i=-(${h}+${k})=${-(h+k)}`;document.getElementById('cI').placeholder=-(h+k);}}));
+
+updateHexExtras();
+rebuild();
+</script>
+</body>
+</html>
